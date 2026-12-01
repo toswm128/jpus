@@ -1,0 +1,32 @@
+name: Publish JPUS backend image
+
+on:
+  push:
+    branches: [develop]
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the backend
+        uses: actions/checkout@v6
+
+      - name: Build the image for the Intel server Mac
+        run: |
+          docker build --platform linux/amd64 \
+            --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}" \
+            --tag "ghcr.io/toswm128/jpus-api:${GITHUB_SHA}" .
+
+      - name: Log in to GHCR
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          printf '%s' "$GHCR_TOKEN" |
+            docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+
+      - name: Push the image
+        run: docker push "ghcr.io/toswm128/jpus-api:${GITHUB_SHA}"
